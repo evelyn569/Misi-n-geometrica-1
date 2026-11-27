@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Misión Geométrica - Matemáticas 6.º</title>
+<style>
+:root{--ink:#203047;--blue:#2463a6;--blue2:#eaf3ff;--green:#198754;--red:#c83d4d;--gold:#f5b82e;--paper:#f6f8fc}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(135deg,#edf5ff,#fff8e8);font-family:system-ui,-apple-system,Segoe UI,Arial,sans-serif;color:var(--ink);padding:20px}
+main{max-width:900px;margin:auto}
+header,.card{background:white;border:1px solid #dce5f0;border-radius:20px;padding:20px;margin-bottom:16px;box-shadow:0 8px 25px #183b6310}
+header{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+h1{margin:4px 0;font-size:clamp(1.5rem,4vw,2.3rem);color:#174f89}
+.subtitle{color:#64748b;margin:0}
+.score{font-size:1.5rem;font-weight:800;color:#9a6500;white-space:nowrap}
+.levels{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+button{font:inherit;cursor:pointer;border:1px solid #cbd8e7;border-radius:12px;padding:10px 14px;background:white;color:var(--ink);font-weight:700}
+button:hover{filter:brightness(.97)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.active,.primary{background:var(--blue);color:white;border-color:var(--blue)}
+.progressline{height:10px;background:#e6edf5;border-radius:99px;overflow:hidden;margin:10px 0}
+#progress{height:100%;width:0;background:linear-gradient(90deg,#4c9df0,#22a06b);transition:width .25s}
+.meta{display:flex;justify-content:space-between;gap:10px;color:#64748b;font-size:.95rem}
+h2{margin:0 0 8px}
+.stage{background:var(--paper);border-radius:16px;padding:16px;text-align:center;min-height:190px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px}
+svg{max-width:100%;height:auto}
+.dimensions{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin:12px 0}
+label{font-weight:650}
+input[type=range]{display:block;width:140px;accent-color:var(--blue);margin-top:8px}
+input[type=number]{width:100%;max-width:260px;padding:12px;border:1px solid #cbd8e7;border-radius:12px;font-size:1.15rem}
+.gridtiles{display:grid;gap:3px;justify-content:center;max-width:100%;overflow:auto}
+.tile{width:20px;height:20px;background:#74aeea;border:1px solid #397bb8;border-radius:3px}
+.answers{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px}
+.answer{text-align:center;font-size:1.1rem}
+.answer.correct{border:2px solid var(--green);background:#e8f7ee;color:#116438}
+.answer.incorrect{border:2px solid var(--red);background:#fff0f1;color:#9c2331}
+.feedback{margin-top:14px;padding:13px;border-radius:12px;font-weight:700;display:none}
+.feedback.good{display:block;background:#e8f7ee;color:#116438}
+.feedback.bad{display:block;background:#fff0f1;color:#9c2331}
+.actions{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:16px}
+.note{font-size:.9rem;color:#64748b}
+footer{text-align:center;color:#64748b;font-size:.9rem;padding:8px}
+@media(max-width:560px){body{padding:10px}.card,header{padding:15px}.score{font-size:1.2rem}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div><p class="subtitle">JUEGO DIDÁCTICO · MATEMÁTICAS · 6.º DE PRIMARIA</p><h1>🧭 Misión Geométrica</h1><p class="subtitle">¡Resuelve los retos de perímetro, área y volumen!</p></div>
+<div class="score" id="score">⭐ 0 puntos</div>
+</header>
+<section class="card">
+<div class="meta"><span id="levelLabel">Nivel 1 de 3</span><span id="challengeLabel">Reto 1 de 4</span></div>
+<div class="progressline"><div id="progress"></div></div>
+<div class="levels">
+<button class="active" data-level="0">Nivel 1 · Perímetro</button>
+<button data-level="1">Nivel 2 · Área</button>
+<button data-level="2">Nivel 2 · Volumen</button>
+</div>
+</section>
+<section class="card">
+<h2 id="question">¿Cuánto mide el contorno?</h2>
+<p class="subtitle" id="instruction">Observa la figura y calcula.</p>
+<div class="stage">
+<div id="drawing" aria-label="Figura geométrica"></div>
+<div id="manipulator"></div>
+</div>
+<div class="answers" id="answers"></div>
+<div id="feedback" class="feedback" role="status" aria-live="polite"></div>
+<div class="actions">
+<button id="restart">↻ Reiniciar juego</button>
+<button class="primary" id="next" disabled>Siguiente reto →</button>
+</div>
+<p class="note">Cada respuesta correcta vale 10 puntos. Si te equivocas, puedes volver a intentarlo sin perder puntos.</p>
+</section>
+<section class="card">
+<strong>🏅 Tu avance:</strong> <span id="status">¡Prepárate para comenzar!</span>
+<p class="note">Consejo: perímetro = suma de los lados; área del rectángulo = largo × ancho; volumen del prisma = largo × ancho × alto.</p>
+</section>
+<footer>Material interactivo para practicar en clase o en casa.</footer>
+</main>
+<script>
+const data=[
+ {name:"Perímetro",question:"¿Cuánto mide el contorno?",unit:"cm",items:[
+  {a:6,b:4,ans:20,ex:"P = 6 + 4 + 6 + 4 = 20 cm"},
+  {a:5,b:5,ans:20,ex:"P = 4 × 5 = 20 cm"},
+  {a:8,b:3,ans:22,ex:"P = 2 × (8 + 3) = 22 cm"},
+  {a:7,b:6,ans:26,ex:"P = 2 × (7 + 6) = 26 cm"}]},
+ {name:"Área",question:"¿Cuántas unidades cuadradas caben?",unit:"cm²",items:[
+  {a:6,b:4,ans:24,ex:"A = 6 × 4 = 24 cm²"},
+  {a:5,b:5,ans:25,ex:"A = 5 × 5 = 25 cm²"},
+  {a:8,b:3,ans:24,ex:"A = 8 × 3 = 24 cm²"},
+  {a:7,b:6,ans:42,ex:"A = 7 × 6 = 42 cm²"}]},
+ {name:"Volumen",question:"¿Cuántos cubos llenan el prisma?",unit:"cm³",items:[
+  {a:3,b:2,c:4,ans:24,ex:"V = 3 × 2 × 4 = 24 cm³"},
+  {a:2,b:2,c:5,ans:20,ex:"V = 2 × 2 × 5 = 20 cm³"},
+  {a:4,b:3,c:3,ans:36,ex:"V = 4 × 3 × 3 = 36 cm³"},
+  {a:5,b:2,c:3,ans:30,ex:"V = 5 × 2 × 3 = 30 cm³"}]}
+];
+let level=0,index=0,score=0,correct=0,tries=0,solved=false;
+const $=id=>document.getElementById(id);
+const current=()=>data[level].items[index];
+function draw(){
+ const q=current();
+ if(level<2){
+  const scale=Math.min(180/q.a,105/q.b),w=q.a*scale,h=q.b*scale,x=(240-w)/2,y=16;
+  $('drawing').innerHTML=`<svg viewBox="0 0 240 145" width="240" role="img" aria-label="Rectángulo ${q.a} por ${q.b} centímetros"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="#74aeea" fill-opacity=".28" stroke="#397bb8" stroke-width="3"/><text x="120" y="12" text-anchor="middle" font-size="14" fill="#203047">${q.a} cm</text><text x="${x+w+8}" y="${y+h/2}" font-size="14" fill="#203047">${q.b} cm</text></svg>`;
+ }else{
+  $('drawing').innerHTML=`<svg viewBox="0 0 250 160" width="250" role="img" aria-label="Prisma rectangular ${q.a} por ${q.b} por ${q.c}"><path d="M30 55 L135 55 L195 25 L90 25 Z" fill="#74aeea" fill-opacity=".35" stroke="#397bb8" stroke-width="2"/><path d="M30 55 L135 55 L135 130 L30 130 Z" fill="#74aeea" fill-opacity=".25" stroke="#397bb8" stroke-width="2"/><path d="M135 55 L195 25 L195 100 L135 130 Z" fill="#74aeea" fill-opacity=".5" stroke="#397bb8" stroke-width="2"/><text x="82" y="48" text-anchor="middle" font-size="14" fill="#203047">${q.a} cm</text><text x="201" y="65" font-size="14" fill="#203047">${q.b} cm</text><text x="145" y="145" font-size="14" fill="#203047">${q.c} cm</text></svg>`;
+ }
+}
+function makeOptions(){
+ const a=current().ans;
+ let vals=[a,a+4,Math.max(1,a-6),a+10];
+ vals=[...new Set(vals)];
+ while(vals.length<4) vals.push(a+vals.length*3+1);
+ return vals.sort(()=>Math.random()-.5);
+}
+function render(){
+ solved=false;
+ $('levelLabel').textContent=`Nivel ${level+1} de 3 · ${data[level].name}`;
+ $('challengeLabel').textContent=`Reto ${index+1} de 4`;
+ $('question').textContent=data[level].question;
+ $('instruction').textContent=level===0?"Suma todos los lados para encontrar el perímetro.":level===1?"Multiplica el largo por el ancho para encontrar el área.":"Multiplica largo, ancho y alto para encontrar el volumen.";
+ $('score').textContent=`⭐ ${score} puntos`;
+ $('progress').style.width=((level*4+index)/12*100)+"%";
+ document.querySelectorAll('[data-level]').forEach(b=>b.classList.toggle('active',+b.dataset.level===level));
+ draw();
+ $('feedback').className="feedback";$('feedback').textContent="";
+ $('next').disabled=true;$('next').textContent=index===3&&level===2?"Ver resultado 🏆":"Siguiente reto →";
+ if(level===1){
+  $('manipulator').innerHTML=`<div class="dimensions"><label>Largo: <span id="lenVal">${current().a}</span><input id="len" type="range" min="1" max="10" value="${current().a}"></label><label>Ancho: <span id="widVal">${current().b}</span><input id="wid" type="range" min="1" max="10" value="${current().b}"></label></div><div id="tiles" class="gridtiles"></div><p id="tileText" class="note"></p>`;
+  const update=()=>{let a=+$('len').value,b=+$('wid').value,n=a*b;$('lenVal').textContent=a;$('widVal').textContent=b;$('tiles').style.gridTemplateColumns=`repeat(${a},20px)`;$('tiles').innerHTML=Array.from({length:n},()=>'<span class="tile"></span>').join('');$('tileText').textContent=`${a} × ${b} = ${n} unidades cuadradas`;};
+  $('len').oninput=update;$('wid').oninput=update;update();
+ }else if(level===2){
+  $('manipulator').innerHTML=`<div class="dimensions"><label>Largo <span id="d1v">${current().a}</span><input id="d1" type="range" min="1" max="6" value="${current().a}"></label><label>Ancho <span id="d2v">${current().b}</span><input id="d2" type="range" min="1" max="6" value="${current().b}"></label><label>Alto <span id="d3v">${current().c}</span><input id="d3" type="range" min="1" max="6" value="${current().c}"></label></div><p id="dimText" class="note"></p>`;
+  const update=()=>{['d1','d2','d3'].forEach((id,i)=>$(id+'v').textContent=$(id).value);$('dimText').textContent=`Prisma: ${$('d1').value} × ${$('d2').value} × ${$('d3').value} cubitos`;};
+  ['d1','d2','d3'].forEach(id=>$(id).oninput=update);update();
+ }else $('manipulator').innerHTML='<p class="note">Observa las medidas de la figura.</p>';
+ $('answers').innerHTML=makeOptions().map((v,i)=>`<button class="answer" data-answer="${v}">${String.fromCharCode(65+i)} · ${v} ${data[level].unit}</button>`).join('');
+ $('answers').querySelectorAll('button').forEach(btn=>btn.addEventListener('click',()=>check(+btn.dataset.answer,btn)));
+ $('status').textContent=`Aciertos: ${correct} · Intentos: ${tries}`;
+}
+function check(value,btn){
+ if(solved)return;
+ tries++;
+ if(value===current().ans){
+  solved=true;score+=10;correct++;
+  btn.classList.add('correct');
+  $('feedback').className="feedback good";
+  $('feedback').textContent="¡Correcto! 🎉 "+current().ex;
+  $('answers').querySelectorAll('button').forEach(b=>b.disabled=true);
+  $('next').disabled=false;
+ }else{
+  btn.classList.add('incorrect');btn.disabled=true;
+  $('feedback').className="feedback bad";
+  $('feedback').textContent="Respuesta incorrecta. ¡Vuelve a intentarlo! Revisa las medidas y la fórmula.";
+ }
+ $('score').textContent=`⭐ ${score} puntos`;
+ $('status').textContent=`Aciertos: ${correct} · Intentos: ${tries}`;
+}
+function next(){
+ if(!solved)return;
+ if(index<3)index++;
+ else if(level<2){level++;index=0;}
+ else{finish();return;}
+ render();
+}
+function finish(){
+ $('levelLabel').textContent="Misión completada";
+ $('challengeLabel').textContent="12 retos resueltos";
+ $('question').textContent="¡Felicidades, explorador geométrico!";
+ $('instruction').textContent=`Lograste ${score} de 120 puntos.`;
+ $('drawing').innerHTML='<div style="font-size:5rem">🏆</div>';
+ $('manipulator').innerHTML='';
+ $('answers').innerHTML='';
+ $('feedback').className="feedback good";
+ $('feedback').textContent=`¡Terminaste! Respuestas correctas: ${correct}. Intentos realizados: ${tries}.`;
+ $('next').disabled=true;$('progress').style.width="100%";
+ $('status').textContent="¡Excelente trabajo!";
+}
+function restart(){level=0;index=0;score=0;correct=0;tries=0;render();}
+document.querySelectorAll('[data-level]').forEach(b=>b.addEventListener('click',()=>{level=+b.dataset.level;index=0;render()}));
+$('next').addEventListener('click',next);$('restart').addEventListener('click',restart);
+render();
+</script>
+</body>
+</html>
